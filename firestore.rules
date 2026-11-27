@@ -1,0 +1,325 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Zero-lookup bootstrapped owner check (safe for allow list without get/exists)
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'abdazzahid6@gmail.com';
+    }
+
+    // Single-document admin check supporting optional trusted /admins/{uid} entries
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidEmail(val) {
+      return val is string
+        && val.size() >= 5
+        && val.size() <= 150
+        && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isBoundedMapList(listVal, maxItems) {
+      return listVal is list
+        && listVal.size() <= maxItems
+        && (listVal.size() == 0 || listVal[0] is map);
+    }
+
+    // --- Validation Blueprints (Synced verbatim with firebase-blueprint.json) ---
+    function isValidProfile(data) {
+      return data.keys().hasAll([
+          'fullName',
+          'roleTitle',
+          'heroHeadline',
+          'heroSubheadline',
+          'shortBio',
+          'fullBio',
+          'portraitUrl',
+          'email',
+          'phone',
+          'location',
+          'linkedinUrl',
+          'metrics',
+          'skills',
+          'experiences',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fullName',
+          'roleTitle',
+          'heroHeadline',
+          'heroSubheadline',
+          'shortBio',
+          'fullBio',
+          'portraitUrl',
+          'email',
+          'phone',
+          'location',
+          'linkedinUrl',
+          'metrics',
+          'skills',
+          'experiences',
+          'updatedAt'
+        ])
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.roleTitle is string && data.roleTitle.size() >= 3 && data.roleTitle.size() <= 160
+        && data.heroHeadline is string && data.heroHeadline.size() >= 8 && data.heroHeadline.size() <= 240
+        && data.heroSubheadline is string && data.heroSubheadline.size() <= 500
+        && data.shortBio is string && data.shortBio.size() >= 15 && data.shortBio.size() <= 500
+        && data.fullBio is string && data.fullBio.size() <= 5000
+        && data.portraitUrl is string && data.portraitUrl.size() <= 500
+        && isValidEmail(data.email)
+        && data.phone is string && data.phone.size() <= 60
+        && data.location is string && data.location.size() <= 150
+        && data.linkedinUrl is string && data.linkedinUrl.size() <= 300
+        && isBoundedMapList(data.metrics, 8)
+        && isBoundedMapList(data.skills, 12)
+        && isBoundedMapList(data.experiences, 20)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+          'title',
+          'slug',
+          'category',
+          'publishedDate',
+          'excerpt',
+          'content',
+          'coverImage',
+          'status',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'slug',
+          'category',
+          'publishedDate',
+          'excerpt',
+          'content',
+          'coverImage',
+          'status',
+          'authorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 200
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 128 && data.slug.matches('^[a-z0-9]+(?:-[a-z0-9]+)*$')
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+        && data.publishedDate is string && data.publishedDate.size() == 10 && data.publishedDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.excerpt is string && data.excerpt.size() <= 400
+        && data.content is string && data.content.size() >= 20 && data.content.size() <= 50000
+        && data.coverImage is string && data.coverImage.size() <= 500
+        && data.status is string && data.status in ['draft', 'published']
+        && isValidId(data.authorUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll([
+          'senderName',
+          'senderEmail',
+          'company',
+          'subject',
+          'message',
+          'isRead',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'senderName',
+          'senderEmail',
+          'company',
+          'subject',
+          'message',
+          'isRead',
+          'createdAt'
+        ])
+        && data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 120
+        && isValidEmail(data.senderEmail)
+        && data.company is string && data.company.size() <= 150
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 180
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 4000
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminAccount(data, expectedUid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == expectedUid
+        && isValidEmail(data.email)
+        && data.role is string && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection 1: Public Personal Branding Profile (/site_profile/main) ---
+    match /site_profile/{profileId} {
+      allow get: if isValidId(profileId) && profileId == 'main';
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(profileId)
+        && profileId == 'main'
+        && isValidProfile(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(profileId)
+        && profileId == 'main'
+        && isValidProfile(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName',
+          'roleTitle',
+          'heroHeadline',
+          'heroSubheadline',
+          'shortBio',
+          'fullBio',
+          'portraitUrl',
+          'email',
+          'phone',
+          'location',
+          'linkedinUrl',
+          'metrics',
+          'skills',
+          'experiences',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if false;
+    }
+
+    // --- Collection 2: Articles (/articles/{articleId}) ---
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId)
+        && (resource == null || existing().status == 'published' || isAdmin());
+
+      // Enforces published filter in rule itself with zero get()/exists() lookups
+      allow list: if existing().status == 'published' || isBootstrappedAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'slug',
+          'category',
+          'publishedDate',
+          'excerpt',
+          'content',
+          'coverImage',
+          'status',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser()
+        && isValidId(articleId)
+        && isAdmin();
+    }
+
+    // --- Collection 3: Contact Messages (/contact_messages/{messageId}) ---
+    match /contact_messages/{messageId} {
+      // Strictly isolated PII: only verified admin can read or list
+      allow get: if isVerifiedUser()
+        && isValidId(messageId)
+        && isAdmin();
+
+      allow list: if isBootstrappedAdmin();
+
+      // Public visitors can submit valid unread messages only
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().isRead == false
+        && incoming().createdAt == request.time;
+
+      // Action-based update: admin may only toggle isRead while preserving all sender fields
+      allow update: if isVerifiedUser()
+        && isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().senderName == existing().senderName
+        && incoming().senderEmail == existing().senderEmail
+        && incoming().company == existing().company
+        && incoming().subject == existing().subject
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser()
+        && isValidId(messageId)
+        && isAdmin();
+    }
+
+    // --- Collection 4: Trusted Admin Allowlist (/admins/{adminUid}) ---
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser()
+        && isValidId(adminUid)
+        && (request.auth.uid == adminUid || isBootstrappedAdmin());
+
+      allow list: if false;
+
+      allow create: if isBootstrappedAdmin()
+        && isValidId(adminUid)
+        && isValidAdminAccount(incoming(), adminUid)
+        && incoming().createdAt == request.time;
+
+      allow update: if isBootstrappedAdmin()
+        && isValidId(adminUid)
+        && isValidAdminAccount(incoming(), adminUid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+
+      allow delete: if isBootstrappedAdmin()
+        && isValidId(adminUid);
+    }
+  }
+}

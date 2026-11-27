@@ -1,0 +1,307 @@
+{
+  "entities": {
+    "ProfileSettings": {
+      "title": "ProfileSettings",
+      "description": "Public personal branding profile, biography, metrics, skills, and experiences for Abdulloh Azzahid.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Full display name of the website owner."
+        },
+        "roleTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Professional role title."
+        },
+        "heroHeadline": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 240,
+          "description": "Main editorial headline on the homepage."
+        },
+        "heroSubheadline": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Supporting summary below the hero headline."
+        },
+        "shortBio": {
+          "type": "string",
+          "minLength": 15,
+          "maxLength": 500,
+          "description": "Lead biography paragraph."
+        },
+        "fullBio": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 5000,
+          "description": "Multi-paragraph detailed biography."
+        },
+        "portraitUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Portrait image path or URL."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 150,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Public business contact email."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Public business phone or WhatsApp number."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 150,
+          "description": "Operating city and country."
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "LinkedIn profile URL."
+        },
+        "metrics": {
+          "type": "array",
+          "description": "Up to 8 highlight metrics displayed below the hero."
+        },
+        "skills": {
+          "type": "array",
+          "description": "Up to 12 core skill pillars."
+        },
+        "experiences": {
+          "type": "array",
+          "description": "Up to 20 career experience entries."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last profile update."
+        }
+      },
+      "required": [
+        "fullName",
+        "roleTitle",
+        "heroHeadline",
+        "heroSubheadline",
+        "shortBio",
+        "fullBio",
+        "portraitUrl",
+        "email",
+        "phone",
+        "location",
+        "linkedinUrl",
+        "metrics",
+        "skills",
+        "experiences",
+        "updatedAt"
+      ]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Blog essay or field note authored by the website owner.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 200,
+          "description": "Article headline."
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "URL-safe unique article slug."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Topic category."
+        },
+        "publishedDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Publication date in YYYY-MM-DD format."
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Short article summary."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 50000,
+          "description": "Full markdown-formatted article body."
+        },
+        "coverImage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Cover image path or URL."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published"],
+          "description": "Publication visibility state."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the admin author."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "category",
+        "publishedDate",
+        "excerpt",
+        "content",
+        "coverImage",
+        "status",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Private inquiry submitted by a prospective client or collaborator.",
+      "type": "object",
+      "properties": {
+        "senderName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Full name of the sender."
+        },
+        "senderEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 150,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Sender email address (PII, admin-read only)."
+        },
+        "company": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 150,
+          "description": "Optional sender company or organization."
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180,
+          "description": "Discussion subject."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 4000,
+          "description": "Inquiry body text."
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Whether the owner has read the message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server submission timestamp."
+        }
+      },
+      "required": [
+        "senderName",
+        "senderEmail",
+        "company",
+        "subject",
+        "message",
+        "isRead",
+        "createdAt"
+      ]
+    },
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Trusted allowlist entry for additional verified admin accounts.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 150,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Verified admin email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Fixed admin role marker."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_profile/{profileId}": {
+      "schema": { "$ref": "#/entities/ProfileSettings" },
+      "description": "Singleton document at /site_profile/main containing the public personal branding profile."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Published and draft articles. Public clients may only read/list documents where status == 'published'; verified owner manages all."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Contact form inbox. Public visitors may only create valid unread messages; only verified owner may read, mark read, or delete."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Trusted admin allowlist managed exclusively by the bootstrapped owner."
+    }
+  }
+}
