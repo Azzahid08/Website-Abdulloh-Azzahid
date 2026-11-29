@@ -378,15 +378,19 @@ export function ProfileEditor({ profile, saving, onSave }: ProfileEditorProps) {
           </div>
           <div>
             <label htmlFor="prof-phone" className="block text-xs font-semibold text-[#44403C] mb-1.5">
-              Nomor Telepon / WhatsApp
+              Nomor WhatsApp Tujuan (Hubungi Saya)
             </label>
             <input
               id="prof-phone"
               type="text"
               value={form.phone}
               onChange={(e) => updateField('phone', e.target.value)}
+              placeholder="Contoh: 081234567890 atau +62 812-3456-7890"
               className="w-full px-3.5 py-2 text-sm bg-[#FAF9F6] border border-[#D6D3CD] rounded-lg"
             />
+            <p className="mt-1 text-[11px] text-[#78716C]">
+              Tidak ditampilkan di halaman awal. Digunakan otomatis saat pengunjung klik tombol Hubungi Saya atau mengirim pesan.
+            </p>
           </div>
           <div>
             <label htmlFor="prof-location" className="block text-xs font-semibold text-[#44403C] mb-1.5">

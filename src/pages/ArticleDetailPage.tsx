@@ -4,6 +4,7 @@ import { ArticleContent } from '../components/ArticleContent';
 import { MediaImage } from '../components/MediaImage';
 import { fetchPublishedArticleBySlug } from '../lib/firestoreCms';
 import { estimateReadingTimeMinutes, formatIndonesianDate } from '../utils/articles';
+import { buildWhatsAppUrl } from '../utils/whatsapp';
 import type { ArticleItem, ProfileData } from '../types/cms';
 
 interface ArticleDetailPageProps {
@@ -185,13 +186,30 @@ export function ArticleDetailPage({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('/#kontak')}
-            className="px-5 py-2.5 text-xs font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] rounded-lg transition-colors whitespace-nowrap shrink-0"
-          >
-            Hubungi Penulis
-          </button>
+          {(() => {
+            const authorWaUrl = buildWhatsAppUrl(
+              profile.phone,
+              `Halo ${profile.fullName}, saya baru membaca tulisan "${article.title}" dan ingin berdiskusi lebih lanjut.`,
+            );
+            return authorWaUrl ? (
+              <a
+                href={authorWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 text-xs font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] rounded-lg transition-colors whitespace-nowrap shrink-0 text-center"
+              >
+                Hubungi Penulis
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onNavigate('/#kontak')}
+                className="px-5 py-2.5 text-xs font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                Hubungi Penulis
+              </button>
+            );
+          })()}
         </section>
 
         {/* Related Articles */}

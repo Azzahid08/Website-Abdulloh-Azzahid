@@ -12,6 +12,7 @@ import { DEFAULT_PROFILE_DATA } from './data/seedData';
 import { fetchPublicData } from './lib/firestoreCms';
 import { formatUserFriendlyFirestoreError } from './lib/firebase';
 import { isPrivateAdminRoute, normalizeAdminPath } from './utils/routes';
+import { buildWhatsAppUrl } from './utils/whatsapp';
 import type { ArticleItem, ProfileData } from './types/cms';
 
 const PRIVATE_ADMIN_PATH = normalizeAdminPath(import.meta.env.VITE_ADMIN_PATH);
@@ -83,11 +84,17 @@ function AppRouter() {
     ? decodeURIComponent(route.slice('/tulisan/'.length).split('/')[0])
     : '';
 
+  const whatsappUrl = buildWhatsAppUrl(
+    profile.phone,
+    `Halo ${profile.fullName}, saya ingin berdiskusi mengenai kerja sama atau konsultasi.`,
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#141413]">
       <Navbar
         brandName={profile.fullName}
         currentPath={route}
+        whatsappUrl={whatsappUrl}
         onNavigate={navigate}
       />
 

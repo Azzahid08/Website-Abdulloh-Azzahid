@@ -4,10 +4,11 @@ import { Menu, X } from 'lucide-react';
 interface NavbarProps {
   brandName: string;
   currentPath: string;
+  whatsappUrl?: string;
   onNavigate: (path: string) => void;
 }
 
-export function Navbar({ brandName, currentPath, onNavigate }: NavbarProps) {
+export function Navbar({ brandName, currentPath, whatsappUrl, onNavigate }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, target: string) => {
@@ -63,16 +64,28 @@ export function Navbar({ brandName, currentPath, onNavigate }: NavbarProps) {
 
         {/* Zone 3: Single public primary action */}
         <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              setMobileOpen(false);
-              onNavigate('/#kontak');
-            }}
-            className="hidden md:inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] focus-visible:ring-offset-2"
-          >
-            Hubungi Saya
-          </button>
+          {whatsappUrl ? (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileOpen(false)}
+              className="hidden md:inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] focus-visible:ring-offset-2"
+            >
+              Hubungi Saya
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onNavigate('/#kontak');
+              }}
+              className="hidden md:inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] focus-visible:ring-offset-2"
+            >
+              Hubungi Saya
+            </button>
+          )}
 
           <button
             type="button"
@@ -100,16 +113,28 @@ export function Navbar({ brandName, currentPath, onNavigate }: NavbarProps) {
             </a>
           ))}
           <div className="pt-2 border-t border-[#E7E5E0]">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onNavigate('/#kontak');
-              }}
-              className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] rounded-lg transition-colors"
-            >
-              Hubungi Saya
-            </button>
+            {whatsappUrl ? (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="block w-full py-2.5 px-4 text-center text-sm font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] rounded-lg transition-colors"
+              >
+                Hubungi Saya
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onNavigate('/#kontak');
+                }}
+                className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] rounded-lg transition-colors"
+              >
+                Hubungi Saya
+              </button>
+            )}
           </div>
         </div>
       )}

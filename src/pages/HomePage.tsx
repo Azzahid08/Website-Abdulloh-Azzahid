@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ArrowRight, CheckCircle2, Mail, MapPin, Phone, ExternalLink } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Mail, MapPin, MessageCircle, ExternalLink } from 'lucide-react';
 import { MediaImage } from '../components/MediaImage';
 import { submitContactMessage } from '../lib/firestoreCms';
 import { formatUserFriendlyFirestoreError } from '../lib/firebase';
 import { estimateReadingTimeMinutes, formatIndonesianDate } from '../utils/articles';
+import { buildWhatsAppUrl, formatContactFormWhatsAppMessage } from '../utils/whatsapp';
 import type { ArticleItem, ProfileData } from '../types/cms';
 
 interface HomePageProps {
@@ -21,8 +22,13 @@ export function HomePage({ profile, articles, onNavigate }: HomePageProps) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [lastWhatsappUrl, setLastWhatsappUrl] = useState<string>('');
 
   const featuredArticles = articles.slice(0, 3);
+  const directWhatsappUrl = buildWhatsAppUrl(
+    profile.phone,
+    `Halo ${profile.fullName}, saya ingin berdiskusi mengenai kerja sama atau konsultasi.`,
+  );
   const bioParagraphs = profile.fullBio
     .split(/\n\n+/)
     .map((p) => p.trim())
@@ -32,6 +38,7 @@ export function HomePage({ profile, articles, onNavigate }: HomePageProps) {
     e.preventDefault();
     setSubmitError(null);
     setSubmitSuccess(false);
+    setLastWhatsappUrl('');
 
     if (senderName.trim().length < 2) {
       setSubmitError('Mohon isi nama lengkap minimal 2 karakter.');
@@ -50,15 +57,34 @@ export function HomePage({ profile, articles, onNavigate }: HomePageProps) {
       return;
     }
 
+    const payload = {
+      senderName: senderName.trim(),
+      senderEmail: senderEmail.trim(),
+      company: company.trim(),
+      subject: subject.trim(),
+      message: message.trim(),
+    };
+
+    const formWaUrl = buildWhatsAppUrl(
+      profile.phone,
+      formatContactFormWhatsAppMessage(payload),
+    );
+
+    // Open WhatsApp synchronously within the submit gesture so browsers do not block it
+    if (formWaUrl) {
+      const waLink = document.createElement('a');
+      waLink.href = formWaUrl;
+      waLink.target = '_blank';
+      waLink.rel = 'noopener noreferrer';
+      document.body.appendChild(waLink);
+      waLink.click();
+      document.body.removeChild(waLink);
+    }
+
     setSubmitting(true);
     try {
-      await submitContactMessage({
-        senderName: senderName.trim(),
-        senderEmail: senderEmail.trim(),
-        company: company.trim(),
-        subject: subject.trim(),
-        message: message.trim(),
-      });
+      await submitContactMessage(payload);
+      setLastWhatsappUrl(formWaUrl);
       setSubmitSuccess(true);
       setSenderName('');
       setSenderEmail('');
@@ -66,9 +92,19 @@ export function HomePage({ profile, articles, onNavigate }: HomePageProps) {
       setSubject('');
       setMessage('');
     } catch (err) {
-      setSubmitError(
-        formatUserFriendlyFirestoreError(err, 'Terjadi kesalahan saat mengirim pesan.'),
-      );
+      if (formWaUrl) {
+        setLastWhatsappUrl(formWaUrl);
+        setSubmitSuccess(true);
+        setSenderName('');
+        setSenderEmail('');
+        setCompany('');
+        setSubject('');
+        setMessage('');
+      } else {
+        setSubmitError(
+          formatUserFriendlyFirestoreError(err, 'Terjadi kesalahan saat mengirim pesan.'),
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -370,14 +406,6 @@ export function HomePage({ profile, articles, onNavigate }: HomePageProps) {
               </div>
 
               <div className="flex items-start gap-3">
-                <Phone className="w-4 h-4 text-[#0F5132] mt-0.5 shrink-0" aria-hidden="true" />
-                <div>
-                  <p className="text-xs text-[#78716C]">Telepon / WhatsApp</p>
-                  <p className="font-medium text-[#141413] tabular-nums">{profile.phone}</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-[#0F5132] mt-0.5 shrink-0" aria-hidden="true" />
                 <div>
                   <p className="text-xs text-[#78716C]">Basis Operasional</p>
@@ -401,6 +429,20 @@ export function HomePage({ profile, articles, onNavigate }: HomePageProps) {
                   </div>
                 </div>
               )}
+
+              {directWhatsappUrl && (
+                <div className="pt-2">
+                  <a
+                    href={directWhatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                    Chat Langsung via WhatsApp
+                  </a>
+                </div>
+              )}
             </div>
           </div>
 
@@ -417,11 +459,26 @@ export function HomePage({ profile, articles, onNavigate }: HomePageProps) {
               {submitSuccess && (
                 <div className="flex items-start gap-3 p-4 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-sm text-[#065F46]">
                   <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <p className="font-semibold">Pesan berhasil terkirim</p>
-                    <p className="mt-0.5 text-xs">
-                      Terima kasih telah menghubungi. Pesan Anda telah tersimpan di kotak masuk dan akan segera ditindaklanjuti.
+                  <div className="space-y-2">
+                    <p className="font-semibold">
+                      {lastWhatsappUrl ? 'Pesan siap dikirim ke WhatsApp' : 'Pesan berhasil terkirim'}
                     </p>
+                    <p className="text-xs">
+                      {lastWhatsappUrl
+                        ? 'Pesan Anda juga telah tercatat di sistem kami. Jika tab WhatsApp belum terbuka otomatis, silakan klik tombol di bawah ini.'
+                        : 'Terima kasih telah menghubungi. Pesan Anda telah tersimpan di kotak masuk dan akan segera ditindaklanjuti.'}
+                    </p>
+                    {lastWhatsappUrl && (
+                      <a
+                        href={lastWhatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] rounded-lg transition-colors"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                        Buka WhatsApp Sekarang
+                      </a>
+                    )}
                   </div>
                 </div>
               )}
@@ -515,9 +572,14 @@ export function HomePage({ profile, articles, onNavigate }: HomePageProps) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-6 py-2.5 text-sm font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-[#0F5132] hover:bg-[#0B3D26] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
                 >
-                  {submitting ? 'Mengirim Pesan...' : 'Kirim Pesan'}
+                  {directWhatsappUrl && <MessageCircle className="w-4 h-4" aria-hidden="true" />}
+                  {submitting
+                    ? 'Memproses Pesan...'
+                    : directWhatsappUrl
+                      ? 'Kirim via WhatsApp'
+                      : 'Kirim Pesan'}
                 </button>
               </div>
             </form>
